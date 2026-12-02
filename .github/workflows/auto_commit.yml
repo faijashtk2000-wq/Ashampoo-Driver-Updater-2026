@@ -5,14 +5,22 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: auto-commit
+  cancel-in-progress: false
 jobs:
   auto-commit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TARGET_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Update to latest branch state
+        run: git pull --ff-only origin "$TARGET_BRANCH"
       - name: Update timestamp
         run: |
           echo "Last automatic commit: $(date -u '+%Y-%m-%d %H:%M:%S UTC') - #3" > auto_commit_timestamp_3.txt
@@ -26,4 +34,4 @@ jobs:
             exit 0
           fi
           git commit -m "chore: automatic update 3"
-          git push
+          git push origin "HEAD:$TARGET_BRANCH"
